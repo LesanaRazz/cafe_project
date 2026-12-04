@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center my-4">
+    <div class="col-md-6 col-lg-5">
+        <div class="card p-4 border-0 shadow-sm rounded-4 bg-white">
+            <!-- Переключатель вкладок Вход / Регистрация -->
+            <ul class="nav nav-pills nav-fill mb-4 p-1 rounded-3" style="background-color: #f8f5f0;" id="authTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active fw-bold" id="login-tab" data-bs-toggle="pill" data-bs-target="#login-pane" type="button" role="tab">
+                        Вход
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link fw-bold" id="register-tab" data-bs-toggle="pill" data-bs-target="#register-pane" type="button" role="tab">
+                        Регистрация
+                    </button>
+                </li>
+            </ul>
+
+            <div class="tab-content" id="authTabsContent">
+                <!-- Вкладка 1: Единый вход (гость и админ) -->
+                <div class="tab-pane fade show active" id="login-pane" role="tabpanel">
+                    <h4 class="fw-bold mb-3 text-center">Добро пожаловать</h4>
+                    <form method="POST">
+                        <input type="hidden" name="action" value="login">
+                        <div class="mb-3">
+                            <label class="form-label">Логин</label>
+                            <input type="text" name="username" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Пароль</label>
+                            <input type="password" name="password" class="form-control" required>
+                        </div>
+                        <button type="submit" class="btn btn-forest w-100 py-2 fw-bold">Войти</button>
+                    </form>
+                </div>
+
+                <!-- Вкладка 2: Регистрация нового гостя -->
+                <div class="tab-pane fade" id="register-pane" role="tabpanel">
+                    <h4 class="fw-bold mb-3 text-center">Создать аккаунт</h4>
+                    <form method="POST">
+                        <input type="hidden" name="action" value="register">
+                        <div class="mb-3">
+                            <label class="form-label">Придумайте логин</label>
+                            <input type="text" name="username" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Телефон для связи</label>
+                            <input type="text" name="phone" class="form-control" placeholder="+7 (999) 123-45-67" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Пароль</label>
+                            <input type="password" name="password" class="form-control" required>
+                        </div>
+                        <button type="submit" class="btn btn-wood w-100 py-2 fw-bold">Зарегистрироваться (+100 бонусов)</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

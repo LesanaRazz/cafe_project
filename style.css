@@ -1,0 +1,109 @@
+:root {
+    --forest-dark: #2c3e2d; /* Глубокий хвойный цвет */
+    --moss-green: #4a6b4c; /* Цвет мха */
+    --wood-brown: #8b5a2b; /* Теплое дерево */
+    --ochre-soft: #d4a359; /* Приглушенный светло-охровый */
+    --ochre-hover: #c08e42; /* Охра при наведении */
+    --cream-bg: #f8f5f0; /* Цвет необработанного льна */
+    --card-bg: #ffffff;
+}
+
+body {
+    background-color: var(--cream-bg) !important;
+    color: #2b2b2b;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+/* Шапка сайта — всегда плотный хвойный фон */
+.navbar-forest {
+    background-color: var(--forest-dark) !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+}
+
+.navbar-brand {
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: #efe6d8 !important;
+}
+
+.navbar-forest .nav-link {
+    color: #e2dacd !important;
+    transition: color 0.2s ease;
+}
+
+.navbar-forest .nav-link:hover {
+    color: #ffffff !important;
+}
+
+/* Приглушенный охровый для бейджей и кнопки админки */
+.badge-ochre {
+    background-color: var(--ochre-soft) !important;
+    color: #1f261f !important;
+}
+
+.btn-ochre {
+    background-color: var(--ochre-soft) !important;
+    color: #1f261f !important;
+    border: none;
+    border-radius: 8px;
+}
+
+.btn-ochre:hover {
+    background-color: var(--ochre-hover) !important;
+    color: #1f261f !important;
+}
+
+/* Карточки блюд */
+.dish-card {
+    background: var(--card-bg);
+    border: 1px solid #e6dfd5;
+    border-radius: 12px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    height: 100%;
+}
+
+.dish-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 20px rgba(44, 62, 45, 0.12);
+}
+
+.badge-category {
+    background-color: #e8efe8 !important;
+    color: var(--forest-dark) !important;
+    font-weight: 600;
+}
+
+.btn-forest {
+    background-color: var(--moss-green) !important;
+    color: white !important;
+    border: none;
+    border-radius: 8px;
+}
+
+.btn-forest:hover {
+    background-color: var(--forest-dark) !important;
+    color: white !important;
+}
+
+.btn-wood {
+    background-color: var(--wood-brown) !important;
+    color: white !important;
+    border: none;
+    border-radius: 8px;
+}
+
+.btn-wood:hover {
+    background-color: #6e451e !important;
+    color: white !important;
+}
+
+footer {
+    margin-top: auto;
+    background-color: var(--forest-dark) !important;
+    color: #cfc6b8;
+}
+
+.nav-pills .nav-link.active { background-color: var(--moss-green) !important; color: white !important; } .nav-pills .nav-link { color: var(--forest-dark); }

@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2 class="fw-bold mb-4 d-flex align-items-center gap-2">
+    <svg width="28" height="28" fill="currentColor" viewBox="0 0 16 16">
+        <path d="M5.757 1.071a.5.5 0 0 1 .172.686L3.383 6h9.234L10.07 1.757a.5.5 0 1 1 .858-.514L13.783 6H15a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1v4.5a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 1 13.5V9a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h1.217L5.07 1.243a.5.5 0 0 1 .686-.172zM2 9v4.5A1.5 1.5 0 0 0 3.5 15h9a1.5 1.5 0 0 0 1.5-1.5V9H2zM1 7v1h14V7H1zm3 3a.5.5 0 0 1 .5.5v3a.5.5 0 0 1-1 0v-3A.5.5 0 0 1 4 10zm2 0a.5.5 0 0 1 .5.5v3a.5.5 0 0 1-1 0v-3A.5.5 0 0 1 6 10zm2 0a.5.5 0 0 1 .5.5v3a.5.5 0 0 1-1 0v-3A.5.5 0 0 1 8 10zm2 0a.5.5 0 0 1 .5.5v3a.5.5 0 0 1-1 0v-3a.5.5 0 0 1 .5-.5zm2 0a.5.5 0 0 1 .5.5v3a.5.5 0 0 1-1 0v-3a.5.5 0 0 1 .5-.5z"/>
+    </svg>
+    <span>Ваша корзина</span>
+</h2>
+
+
+{% if cart_items %}
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card p-3 border-0 shadow-sm rounded-4">
+            {% for item in cart_items %}
+            <div class="d-flex justify-content-between align-items-center py-3 {% if not loop.last %}border-bottom{% endif %}">
+                <div>
+                    <h6 class="fw-bold mb-1">{{ item.dish.name }}</h6>
+                    <small class="text-muted">{{ item.dish.weight_volume }} • {{ item.dish.price }} ₽ / шт.</small>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <a href="{{ url_for('update_cart', dish_id=item.dish.id, action='minus') }}"
+                       class="btn btn-sm btn-outline-secondary">-</a>
+                    <span class="fw-bold px-2">{{ item.quantity }}</span>
+                    <a href="{{ url_for('update_cart', dish_id=item.dish.id, action='plus') }}"
+                       class="btn btn-sm btn-outline-secondary">+</a>
+                    <span class="fw-bold ms-3" style="min-width: 70px; text-align: right;">{{ item.subtotal }} ₽</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card p-4 border-0 shadow-sm rounded-4">
+            <h5 class="fw-bold mb-3">Оформление заказа</h5>
+            <form method="POST">
+                <div class="mb-3">
+                    <label class="form-label fw-medium">Способ получения</label>
+                    <select name="delivery_type" class="form-select" id="deliverySelect" onchange="toggleAddress()">
+                        <option value="Самовывоз из пекарни">Самовывоз из Лесной пекарни (Бесплатно)</option>
+                        <option value="Доставка курьером">Доставка курьером (Бесплатно от 1500 ₽, иначе 200 ₽)</option>
+                    </select>
+                </div>
+
+                <div class="mb-3 d-none" id="addressBlock">
+                    <label class="form-label fw-medium">Адрес доставки</label>
+                    <input type="text" name="delivery_address" class="form-control"
+                           placeholder="Улица, дом, квартира или ориентир в парке">
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-medium">Пожелания к заказу</label>
+                    <textarea name="comment" class="form-control" rows="2"
+                              placeholder="Например: положить больше приборов или упаковать для пикника"></textarea>
+                </div>
+
+                <div class="d-flex justify-content-between fs-5 fw-bold my-3 pt-2 border-top">
+                    <span>Итого за блюда:</span>
+                    <span>{{ total_price }} ₽</span>
+                </div>
+
+                <button type="submit" class="btn btn-wood w-100 py-2 fw-bold">Подтвердить заказ</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function toggleAddress() {
+        const select = document.getElementById('deliverySelect');
+        const block = document.getElementById('addressBlock');
+        if (select.value === 'Доставка курьером') {
+            block.classList.remove('d-none');
+        } else {
+            block.classList.add('d-none');
+        }
+    }
+</script>
+{% else %}
+<div class="text-center py-5 bg-white rounded-4 shadow-sm">
+    <h4>В корзине пока пусто </h4>
+    <p class="text-muted">Загляните в наше меню — там пахнет свежим хлебом и облепихой.</p>
+    <a href="{{ url_for('index') }}" class="btn btn-forest mt-2">Перейти в меню</a>
+</div>
+{% endif %}
+{% endblock %}

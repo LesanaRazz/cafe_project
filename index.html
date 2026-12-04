@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<!-- Баннер с концепцией и виджетом погоды -->
+<div class="p-4 p-md-5 mb-4 rounded-4 text-white"
+     style="background: linear-gradient(135deg, #2c3e2d 0%, #4a6b4c 100%);">
+    <div class="row align-items-center">
+        <div class="col-lg-7">
+            <h1 class="display-6 fw-bold">Уют и натуральные вкусы леса</h1>
+            <p class="lead mb-3">Дерево, мох, керамика ручной работы и свежая выпечка из печи. Соберите свою «Корзину
+                пикника» или закажите теплый ужин домой.</p>
+        </div>
+        <div class="col-lg-5">
+            <div class="p-3 rounded-3 bg-white shadow-sm" style="color: #2c3e2d;">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="fw-bold">🌤 Погода для пикника сейчас</span>
+                    <span class="badge fs-6"
+                          style="background-color: #2c3e2d; color: #efe6d8;">{{ weather.temp }} °C</span>
+                </div>
+                <small class="d-block mb-2" style="color: #4a6b4c;">Ветер: {{ weather.wind }} км/ч</small>
+                <p class="mb-0 small fw-medium">{{ weather.advice }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Фильтр по категориям (удобно скроллится на телефоне) -->
+<div class="d-flex flex-wrap gap-2 mb-4">
+    <a href="{{ url_for('index', category='Все') }}"
+       class="btn btn-sm {% if current_category == 'Все' %}btn-forest{% else %}btn-outline-secondary{% endif %}">
+        Все меню
+    </a>
+    {% for cat in categories %}
+    <a href="{{ url_for('index', category=cat) }}"
+       class="btn btn-sm {% if current_category == cat %}btn-forest{% else %}btn-outline-secondary{% endif %}">
+        {{ cat }}
+    </a>
+    {% endfor %}
+</div>
+
+<!-- Сортировка по цене -->
+<form method="GET" action="{{ url_for('index') }}" class="d-flex justify-content-end mb-4">
+    <input type="hidden" name="category" value="{{ current_category }}">
+    <select name="sort" class="form-select form-select-sm" style="width: auto; min-width: 220px;"
+            onchange="this.form.submit()">
+        <option value="default" {{
+        'selected' if sort_by == 'default' else '' }}>Сортировка: по умолчанию</option>
+        <option value="price_asc" {{
+        'selected' if sort_by == 'price_asc' else '' }}>Сначала дешевле (по цене ↑)</option>
+        <option value="price_desc" {{
+        'selected' if sort_by == 'price_desc' else '' }}>Сначала дороже (по цене ↓)</option>
+    </select>
+</form>
+
+
+<!-- Сетка блюд (адаптивная: 1 колонка на телефоне, 2 на планшете, 3 на компьютере) -->
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+    {% for dish in dishes %}
+    <div class="col">
+        <div class="card dish-card p-3">
+            <div class="card-body d-flex flex-column justify-content-between p-1">
+                <div>
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <span class="badge badge-category">{{ dish.category }}</span>
+                        <small class="text-muted fw-bold">{{ dish.weight_volume }}</small>
+                    </div>
+                    <h5 class="card-title fw-bold mb-3">{{ dish.name }}</h5>
+                </div>
+                <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                    <span class="fs-5 fw-bold text-dark">{{ dish.price }} ₽</span>
+                    <form action="{{ url_for('add_to_cart', dish_id=dish.id) }}" method="POST">
+                        <button type="submit" class="btn btn-forest btn-sm px-3">В корзину +</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

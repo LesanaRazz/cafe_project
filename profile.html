@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="card p-4 border-0 shadow-sm rounded-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <h3 class="fw-bold mb-1">Привет, {{ user.username }}! </h3>
+            <p class="text-muted mb-0">Телефон: {{ user.phone or 'Не указан' }}</p>
+        </div>
+        <div class="p-3 rounded-3 bg-success bg-opacity-10 text-success fw-bold">
+            Ваши бонусы: {{ user.bonus_points }} баллов
+        </div>
+    </div>
+</div>
+
+<h4 class="fw-bold mb-3">История ваших заказов</h4>
+{% if orders %}
+    {% for entry in orders %}
+    <div class="card p-3 border-0 shadow-sm rounded-4 mb-3">
+        <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2">
+            <div>
+                <span class="fw-bold">Заказ №{{ entry.order.id }}</span>
+                <small class="text-muted ms-2">{{ entry.order.order_date }}</small>
+            </div>
+            <span class="badge bg-secondary">{{ entry.order.status }}</span>
+        </div>
+        <ul class="list-unstyled mb-2">
+            {% for item in entry['items'] %}
+            <li class="small">• {{ item.name }} ({{ item.weight_volume }}) × {{ item.quantity }} шт. — {{ item.price_at_order * item.quantity }} ₽</li>
+            {% endfor %}
+        </ul>
+        <div class="d-flex justify-content-between align-items-center pt-2 border-top small">
+            <span class="text-muted">{{ entry.order.delivery_type }} ({{ entry.order.delivery_address }})</span>
+            <span class="fw-bold fs-6">Итого: {{ entry.order.total_price }} ₽</span>
+        </div>
+    </div>
+    {% endfor %}
+{% else %}
+    <p class="text-muted">Вы еще не оформляли заказов на сайте.</p>
+{% endif %}
+{% endblock %}

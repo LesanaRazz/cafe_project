@@ -1,0 +1,193 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2 class="fw-bold mb-4">⚙ Панель управления Лесной пекарней</h2>
+
+<!-- Сводка ключевых показателей бизнеса -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card p-3 border-0 shadow-sm rounded-4 bg-white h-100 justify-content-center">
+            <small class="text-muted">Общая выручка пекарни</small>
+            <h4 class="fw-bold text-success mb-0">{{ "{:,.0f}".format(total_rev) }} ₽</h4>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-3 border-0 shadow-sm rounded-4 bg-white h-100 justify-content-center">
+            <small class="text-muted">Чистая прибыль (Маржа)</small>
+            <h4 class="fw-bold text-primary mb-0">{{ "{:,.0f}".format(total_prof) }} ₽</h4>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-3 border-0 shadow-sm rounded-4 bg-white h-100 justify-content-center">
+            <small class="text-muted">Зарегистрировано гостей</small>
+            <h4 class="fw-bold mb-0">{{ users|length }} чел.</h4>
+        </div>
+    </div>
+</div>
+
+<!-- Автоматические бизнес-выводы по продажам -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card p-3 border-start border-4 border-success shadow-sm rounded-4 bg-white h-100">
+            <small class="text-muted fw-bold">🏆 Лидер по прибыли (Группа А)</small>
+            <h6 class="fw-bold mt-1 mb-1">{{ insights.top_dish }}</h6>
+            <small class="text-success">Принесло {{ "{:,.0f}".format(insights.top_dish_profit) }} ₽ чистой
+                прибыли</small>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-3 border-start border-4 border-danger shadow-sm rounded-4 bg-white h-100">
+            <small class="text-muted fw-bold">📉 Аутсайдер меню (Группа C)</small>
+            <h6 class="fw-bold mt-1 mb-1">{{ insights.worst_dish }}</h6>
+            <small class="text-danger">Всего {{ "{:,.0f}".format(insights.worst_dish_profit) }} ₽ прибыли — кандидат на
+                замену или акцию</small>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-3 border-start border-4 border-warning shadow-sm rounded-4 bg-white h-100">
+            <small class="text-muted fw-bold">⏰ Пик нагрузки на кухню</small>
+            <h6 class="fw-bold mt-1 mb-1">С {{ insights.peak_hour }}:00 до {{ insights.peak_hour + 1 }}:00</h6>
+            <small class="text-muted">Рекомендуется усиливать смену пекарей и бариста</small>
+        </div>
+    </div>
+</div>
+
+<!-- Полный отчет аналитики продаж (адаптивный под телефон и ПК) -->
+<div class="card p-3 p-md-4 border-0 shadow-sm rounded-4 mb-4" style="background-color: #fcfaf7;">
+    <h5 class="fw-bold mb-3" style="color: #2c3e2d;">Аналитика продаж, пиковых нагрузок и эффективности меню</h5>
+    <div class="row g-3">
+        <div class="col-12 col-lg-6">
+            <img src="{{ url_for('static', filename='chart_hours.png') }}" alt="Выручка по часам"
+                 class="img-fluid rounded-3 border w-100">
+        </div>
+        <div class="col-12 col-lg-6">
+            <img src="{{ url_for('static', filename='chart_days.png') }}" alt="Выручка по дням недели"
+                 class="img-fluid rounded-3 border w-100">
+        </div>
+        <div class="col-12 col-lg-7">
+            <img src="{{ url_for('static', filename='chart_abc.png') }}" alt="ABC-анализ меню"
+                 class="img-fluid rounded-3 border w-100">
+        </div>
+        <div class="col-12 col-lg-5 d-flex align-items-center">
+            <img src="{{ url_for('static', filename='chart_categories.png') }}" alt="Спрос по категориям"
+                 class="img-fluid rounded-3 border w-100">
+        </div>
+    </div>
+</div>
+
+
+<!-- Форма добавления нового блюда -->
+<div class="card p-4 border-0 shadow-sm rounded-4 mb-4">
+    <h5 class="fw-bold mb-3">➕ Добавить новое блюдо в меню</h5>
+    <form action="{{ url_for('admin_add_dish') }}" method="POST" class="row g-2">
+        <div class="col-md-3">
+            <input type="text" name="name" class="form-control" placeholder="Название блюда" required>
+        </div>
+        <div class="col-md-2">
+            <input type="text" name="category" class="form-control" placeholder="Категория (Выпечка...)" required>
+        </div>
+        <div class="col-md-2">
+            <input type="text" name="weight_volume" class="form-control" placeholder="Вес/Объем (150г)" required>
+        </div>
+        <div class="col-md-2">
+            <input type="number" name="price" class="form-control" placeholder="Цена ₽" required>
+        </div>
+        <div class="col-md-2">
+            <input type="number" name="cost" class="form-control" placeholder="Себестоимость ₽" required>
+        </div>
+        <div class="col-md-1">
+            <button type="submit" class="btn btn-forest w-100">ОК</button>
+        </div>
+    </form>
+</div>
+
+<!-- Таблица редактирования и удаления меню -->
+<div class="card p-4 border-0 shadow-sm rounded-4 mb-4">
+    <h5 class="fw-bold mb-3">Управление меню (Изменение цен, граммовки и удаление)</h5>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+            <tr>
+                <th>Название</th>
+                <th>Категория</th>
+                <th>Граммовка</th>
+                <th>Цена (₽)</th>
+                <th>Себест. (₽)</th>
+                <th>Действия</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for dish in dishes %}
+            <tr>
+                <form action="{{ url_for('admin_edit_dish', dish_id=dish.id) }}" method="POST">
+                    <td><input type="text" name="name" value="{{ dish.name }}" class="form-control form-control-sm">
+                    </td>
+                    <td><input type="text" name="category" value="{{ dish.category }}"
+                               class="form-control form-control-sm" style="width: 110px;"></td>
+                    <td><input type="text" name="weight_volume" value="{{ dish.weight_volume }}"
+                               class="form-control form-control-sm" style="width: 85px;"></td>
+                    <td><input type="number" name="price" value="{{ dish.price }}" class="form-control form-control-sm"
+                               style="width: 85px;"></td>
+                    <td><input type="number" name="cost" value="{{ dish.cost }}" class="form-control form-control-sm"
+                               style="width: 85px;"></td>
+                    <td class="d-flex gap-1">
+                        <button type="submit" class="btn btn-sm btn-outline-success">Сохранить</button>
+                </form>
+                <form action="{{ url_for('admin_delete_dish', dish_id=dish.id) }}" method="POST">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Удалить</button>
+                </form>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Входящие заказы с сайта -->
+<div class="card p-4 border-0 shadow-sm rounded-4">
+    <h5 class="fw-bold mb-3">Новые заказы с сайта и доставка</h5>
+    {% if orders %}
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+            <tr>
+                <th>№</th>
+                <th>Клиент</th>
+                <th>Доставка / Адрес</th>
+                <th>Сумма</th>
+                <th>Статус</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for o in orders %}
+            <tr>
+                <td><b>#{{ o.id }}</b><br><small class="text-muted">{{ o.order_date }}</small></td>
+                <td>{{ o.username }}<br><small class="text-muted">{{ o.phone }}</small></td>
+                <td><b>{{ o.delivery_type }}</b><br><small>{{ o.delivery_address }} {% if o.comment %}({{ o.comment
+                    }}){% endif %}</small></td>
+                <td class="fw-bold">{{ o.total_price }} ₽</td>
+                <td>
+                    <form action="{{ url_for('admin_order_status', order_id=o.id) }}" method="POST"
+                          class="d-flex gap-1">
+                        <select name="status" class="form-select form-select-sm">
+                            <option value="Готовится" {{
+                            'selected' if o.status == 'Готовится' else '' }}>Готовится</option>
+                            <option value="Передан курьеру" {{
+                            'selected' if o.status == 'Передан курьеру' else '' }}>Передан курьеру</option>
+                            <option value="Выполнен" {{
+                            'selected' if o.status == 'Выполнен' else '' }}>Выполнен</option>
+                        </select>
+                        <button type="submit" class="btn btn-sm btn-forest">✓</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-muted mb-0">Пока новых заказов с сайта нет.</p>
+    {% endif %}
+</div>
+{% endblock %}
