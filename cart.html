@@ -20,16 +20,42 @@
                     <small class="text-muted">{{ item.dish.weight_volume }} • {{ item.dish.price }} ₽ / шт.</small>
                 </div>
                 <div class="d-flex align-items-center gap-2">
-                    <a href="{{ url_for('update_cart', dish_id=item.dish.id, action='minus') }}"
-                       class="btn btn-sm btn-outline-secondary">-</a>
+                    <form method="POST" action="{{ url_for('update_cart', dish_id=item.dish.id, action='minus') }}" class="d-inline m-0">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="Уменьшить количество">-</button>
+                    </form>
                     <span class="fw-bold px-2">{{ item.quantity }}</span>
-                    <a href="{{ url_for('update_cart', dish_id=item.dish.id, action='plus') }}"
-                       class="btn btn-sm btn-outline-secondary">+</a>
+                    <form method="POST" action="{{ url_for('update_cart', dish_id=item.dish.id, action='plus') }}" class="d-inline m-0">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="Увеличить количество">+</button>
+                    </form>
                     <span class="fw-bold ms-3" style="min-width: 70px; text-align: right;">{{ item.subtotal }} ₽</span>
+                    <form method="POST" action="{{ url_for('update_cart', dish_id=item.dish.id, action='remove') }}" class="d-inline m-0">
+                        <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Убрать из корзины">&times;</button>
+                    </form>
                 </div>
             </div>
             {% endfor %}
         </div>
+
+        {% if basket_offer %}
+        <div class="card p-3 border-0 shadow-sm rounded-4 mt-3">
+            <h6 class="fw-bold mb-1">Готовый набор для пикника</h6>
+            <p class="small mb-2">Хлеб и травяной чай из вашей корзины входят в набор
+                «{{ basket_offer.name }}» за <strong>{{ basket_offer.price }} ₽</strong>.</p>
+            <form method="POST" action="{{ url_for('add_to_cart', dish_id=basket_offer.id) }}" class="m-0">
+                <button type="submit" class="btn btn-sm btn-forest">Добавить набор</button>
+            </form>
+        </div>
+        {% endif %}
+
+        {% if upsell_dish %}
+        <div class="card p-3 border-0 shadow-sm rounded-4 mt-3">
+            <h6 class="fw-bold mb-1">К напитку подойдёт</h6>
+            <p class="small mb-2">Добавьте «{{ upsell_dish.name }}» всего за <strong>{{ upsell_dish.price }} ₽</strong>.</p>
+            <form method="POST" action="{{ url_for('add_to_cart', dish_id=upsell_dish.id) }}" class="m-0">
+                <button type="submit" class="btn btn-sm btn-outline-secondary">Добавить в корзину</button>
+            </form>
+        </div>
+        {% endif %}
     </div>
 
     <div class="col-lg-5">
@@ -40,7 +66,7 @@
                     <label class="form-label fw-medium">Способ получения</label>
                     <select name="delivery_type" class="form-select" id="deliverySelect" onchange="toggleAddress()">
                         <option value="Самовывоз из пекарни">Самовывоз из Лесной пекарни (Бесплатно)</option>
-                        <option value="Доставка курьером">Доставка курьером (Бесплатно от 1500 ₽, иначе 200 ₽)</option>
+                        <option value="Доставка курьером">Доставка курьером (Бесплатно от {{ free_delivery_from }} ₽, иначе {{ delivery_fee }} ₽)</option>
                     </select>
                 </div>
 
@@ -56,9 +82,39 @@
                               placeholder="Например: положить больше приборов или упаковать для пикника"></textarea>
                 </div>
 
-                <div class="d-flex justify-content-between fs-5 fw-bold my-3 pt-2 border-top">
-                    <span>Итого за блюда:</span>
+                {% if bonus_balance is not none %}
+                <div class="mb-3">
+                    <label class="form-label fw-medium">Списать бонусы</label>
+                    <div class="input-group">
+                        <input type="number" name="bonus_to_spend" id="bonusInput" class="form-control"
+                               min="0" max="{{ bonus_max }}" value="0" oninput="updateTotals()">
+                        <button type="button" class="btn btn-outline-secondary" onclick="useMaxBonus()">Максимум</button>
+                    </div>
+                    <small class="text-muted">На счету {{ bonus_balance }} баллов (1 балл = 1 ₽). Можно списать до
+                        {{ bonus_max }} ₽, но не больше {{ bonus_percent }}% стоимости блюд.</small>
+                </div>
+                {% else %}
+                <small class="text-muted d-block mb-3">Войдите в аккаунт, чтобы копить и списывать бонусы.</small>
+                {% endif %}
+
+                <div class="d-flex justify-content-between mt-3 pt-2 border-top">
+                    <span>Блюда:</span>
                     <span>{{ total_price }} ₽</span>
+                </div>
+                <div class="d-flex justify-content-between mt-1">
+                    <span>Доставка:</span>
+                    <span id="feeValue">0 ₽</span>
+                </div>
+                {% if bonus_balance is not none %}
+                <div class="d-flex justify-content-between mt-1">
+                    <span>Бонусы:</span>
+                    <span id="bonusValue">0 ₽</span>
+                </div>
+                {% endif %}
+                <small class="text-muted d-block mt-1" id="feeHint"></small>
+                <div class="d-flex justify-content-between fs-5 fw-bold my-3 pt-2 border-top">
+                    <span>Итого к оплате:</span>
+                    <span id="finalTotal">{{ total_price }} ₽</span>
                 </div>
 
                 <button type="submit" class="btn btn-wood w-100 py-2 fw-bold">Подтвердить заказ</button>
@@ -68,15 +124,53 @@
 </div>
 
 <script>
+    // Значения приходят с сервера (константы DELIVERY_FEE и FREE_DELIVERY_FROM в app.py).
+    // Окончательную стоимость доставки всё равно считает сервер при оформлении заказа.
+    const dishesTotal = {{ total_price }};
+    const deliveryFee = {{ delivery_fee }};
+    const freeDeliveryFrom = {{ free_delivery_from }};
+
+    const bonusMax = {{ bonus_max }};
+
+    function getBonus() {
+        const input = document.getElementById('bonusInput');
+        if (!input) return 0;
+        let value = parseInt(input.value, 10);
+        if (isNaN(value) || value < 0) value = 0;
+        if (value > bonusMax) {
+            value = bonusMax;
+            input.value = value;
+        }
+        return value;
+    }
+
+    function updateTotals() {
+        const isCourier = document.getElementById('deliverySelect').value === 'Доставка курьером';
+        const bonus = getBonus();
+        const fee = (isCourier && dishesTotal < freeDeliveryFrom) ? deliveryFee : 0;
+        document.getElementById('feeValue').textContent =
+            fee > 0 ? fee + ' ₽' : (isCourier ? 'бесплатно' : '0 ₽');
+        const bonusValue = document.getElementById('bonusValue');
+        if (bonusValue) bonusValue.textContent = bonus > 0 ? '−' + bonus + ' ₽' : '0 ₽';
+        document.getElementById('finalTotal').textContent = (dishesTotal + fee - bonus) + ' ₽';
+        document.getElementById('feeHint').textContent =
+            fee > 0 ? 'Добавьте блюд ещё на ' + (freeDeliveryFrom - dishesTotal) + ' ₽ — и доставка будет бесплатной.' : '';
+    }
+
+    function useMaxBonus() {
+        const input = document.getElementById('bonusInput');
+        if (input) input.value = bonusMax;
+        updateTotals();
+    }
+
     function toggleAddress() {
         const select = document.getElementById('deliverySelect');
         const block = document.getElementById('addressBlock');
-        if (select.value === 'Доставка курьером') {
-            block.classList.remove('d-none');
-        } else {
-            block.classList.add('d-none');
-        }
+        block.classList.toggle('d-none', select.value !== 'Доставка курьером');
+        updateTotals();
     }
+
+    toggleAddress();  // на случай, если браузер восстановил выбранное значение
 </script>
 {% else %}
 <div class="text-center py-5 bg-white rounded-4 shadow-sm">
