@@ -52,6 +52,24 @@
     </div>
 </div>
 
+<!-- Рекомендации по закупкам, сменам и меню (правила поверх аналитики) -->
+{% if recommendations %}
+<div class="card p-3 p-md-4 border-0 shadow-sm rounded-4 mb-4 bg-white">
+    <h5 class="fw-bold mb-1">Рекомендации по закупкам, сменам и меню</h5>
+    <p class="text-muted small mb-3">Формируются автоматически по истории продаж на основе аналитики ниже.</p>
+    <div class="row g-3">
+        {% for rec in recommendations %}
+        <div class="col-md-6">
+            <div class="p-3 rounded-3 h-100" style="background-color: #fcfaf7; border: 1px solid #e6dfd5;">
+                <h6 class="fw-bold mb-1">{{ rec.icon }} {{ rec.title }}</h6>
+                <small class="d-block" style="color: #2c3e2d;">{{ rec.text }}</small>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
 <!-- Полный отчет аналитики продаж (адаптивный под телефон и ПК) -->
 <div class="card p-3 p-md-4 border-0 shadow-sm rounded-4 mb-4" style="background-color: #fcfaf7;">
     <h5 class="fw-bold mb-3" style="color: #2c3e2d;">Аналитика продаж, пиковых нагрузок и эффективности меню</h5>
