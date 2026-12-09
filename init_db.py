@@ -1,11 +1,17 @@
 import sqlite3
+from werkzeug.security import generate_password_hash
+
+def ensure_bonus_column(conn):
+    # Для баз, созданных до появления списания бонусов: добавляет колонку site_orders.bonus_spent
+    columns = [row[1] for row in conn.execute("PRAGMA table_info(site_orders)").fetchall()]
+    if columns and 'bonus_spent' not in columns:
+        conn.execute("ALTER TABLE site_orders ADD COLUMN bonus_spent INTEGER DEFAULT 0")
+        conn.commit()
+
 
 def create_tables():
     conn = sqlite3.connect('restaurant_analytics.db')
     cursor = conn.cursor()
-
-    # Удаляем старую таблицу блюд (если она создалась криво) и создаем заново
-    cursor.execute('DROP TABLE IF EXISTS dishes')
 
     # 1. Таблица пользователей
     cursor.execute('''
@@ -20,8 +26,9 @@ def create_tables():
     ''')
 
     # 2. Таблица меню пекарни (с колонкой is_active)
+    # IF NOT EXISTS: повторный запуск скрипта не стирает меню, правки админа и связи с заказами
     cursor.execute('''
-        CREATE TABLE dishes (
+        CREATE TABLE IF NOT EXISTS dishes (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
             category TEXT NOT NULL,
@@ -43,9 +50,12 @@ def create_tables():
             comment TEXT,
             total_price INTEGER NOT NULL,
             status TEXT DEFAULT 'Готовится',
+            bonus_spent INTEGER DEFAULT 0,
             FOREIGN KEY (user_id) REFERENCES users (id)
         )
     ''')
+
+    ensure_bonus_column(conn)  # на случай, если таблица site_orders уже была создана без этой колонки
 
     # 4. Промежуточная таблица (связь "многие ко многим")
     cursor.execute('''
@@ -65,10 +75,10 @@ def create_tables():
     if not cursor.fetchone():
         cursor.execute(
             "INSERT INTO users (username, password, phone, bonus_points, is_admin) VALUES (?, ?, ?, ?, ?)",
-            ('admin', '123', '+7 (999) 000-00-00', 500, 1)
+            ('admin', generate_password_hash('123'), '+7 (999) 000-00-00', 500, 1)
         )
 
-    # Наполняем меню 25 позициями
+    # Наполняем меню 25 позициями (только если таблица блюд пустая)
     menu_items = [
         ("Ржаной хлеб с тмином", "Выпечка", "400г", 120, 30),
         ("Булочка с облепихой", "Выпечка", "90г", 140, 35),
@@ -96,14 +106,18 @@ def create_tables():
         ("Корзина 'Сытная' (+паштет из дичи и кекс)", "Корзины", "1.6кг", 1800, 620),
         ("Корзина 'Романтик' (+груша, пастила, какао)", "Корзины", "1.5кг", 1900, 650)
     ]
-    cursor.executemany(
-        "INSERT INTO dishes (name, category, weight_volume, price, cost, is_active) VALUES (?, ?, ?, ?, ?, 1)",
-        menu_items
-    )
+    cursor.execute("SELECT COUNT(*) FROM dishes")
+    if cursor.fetchone()[0] == 0:
+        cursor.executemany(
+            "INSERT INTO dishes (name, category, weight_volume, price, cost, is_active) VALUES (?, ?, ?, ?, ?, 1)",
+            menu_items
+        )
+        print(f"Успешно загружено {len(menu_items)} блюд в меню Лесной пекарни!")
+    else:
+        print("Меню уже заполнено, повторная загрузка пропущена.")
 
     conn.commit()
     conn.close()
-    print(f"Успешно загружено {len(menu_items)} блюд в меню Лесной пекарни!")
 
 if __name__ == '__main__':
     create_tables()
