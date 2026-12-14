@@ -49,17 +49,17 @@ def max_bonus_to_spend(balance, dishes_total):
 def clean_cart():
     # Возвращает корзину только с доступными блюдами. Блюда, которые админ скрыл
     # (is_active = 0) или удалил, убираются и из сессии, чтобы счётчик не врал
-    cart = session.get('cart', {})
-    if not cart:
+    session_cart = session.get('cart', {})
+    if not session_cart:
         return {}
-    ids = [int(k) for k in cart]
+    ids = [int(k) for k in session_cart]
     marks = ','.join('?' * len(ids))
     conn = get_db_connection()
     rows = conn.execute(f"SELECT id FROM dishes WHERE is_active = 1 AND id IN ({marks})", ids).fetchall()
     conn.close()
     active = {str(r['id']) for r in rows}
-    cleaned = {k: v for k, v in cart.items() if k in active}
-    if cleaned != cart:
+    cleaned = {k: v for k, v in session_cart.items() if k in active}
+    if cleaned != session_cart:
         session['cart'] = cleaned
     return cleaned
 
@@ -71,7 +71,7 @@ def get_cart_count():
 
 def build_abc(profit_by_dish):
     # ABC-анализ по прибыли. Вход: таблица с колонками dish_id, dish_name, profit.
-    Выход: она же с долями и классом abc_class: A (до 80% накопленной прибыли), B (до 95%), C (остальное)
+    # Выход: она же с долями и классом abc_class: A (до 80% накопленной прибыли), B (до 95%), C (остальное)
     df = profit_by_dish.sort_values(by='profit', ascending=False).reset_index(drop=True)
     df['share'] = df['profit'] / df['profit'].sum()
     df['cum_share'] = df['share'].cumsum()
@@ -85,7 +85,7 @@ def load_abc():
     try:
         profit = pd.read_sql(
             "SELECT dish_id, dish_name, SUM(profit) AS profit FROM orders_history GROUP BY dish_id, dish_name", conn)
-    except Exception:
+    except (sqlite3.Error, pd.errors.DatabaseError):
         return None
     finally:
         conn.close()
@@ -97,7 +97,7 @@ def load_abc():
 def get_abc_classes():
     # Классы ABC: {id блюда: 'A' | 'B' | 'C'}. Если истории нет, вернёт пустой словарь
     abc = load_abc()
-    if abc is None:
+    if not isinstance(abc, pd.DataFrame):
         return {}
     return dict(zip(abc['dish_id'].astype(int), abc['abc_class']))
 
@@ -105,7 +105,7 @@ def get_abc_classes():
 def get_hit_dishes(limit=4):
     # Самые прибыльные блюда класса A, которые сейчас есть в меню, для блока «Хиты пекарни»
     abc = load_abc()
-    if abc is None:
+    if not isinstance(abc, pd.DataFrame):
         return []
     ids = [int(i) for i in abc.loc[abc['abc_class'] == 'A', 'dish_id']]
     if not ids:
@@ -142,8 +142,8 @@ def build_recommendations(df, abc):
     # 2. Выходные против будней
     weekend_share = d.loc[d['is_weekend'], 'revenue'].sum() / total_rev * 100
     daily = d.groupby(['day', 'is_weekend'])['revenue'].sum().reset_index()
-    avg_we = daily.loc[daily['is_weekend'], 'revenue'].mean()
-    avg_wd = daily.loc[~daily['is_weekend'], 'revenue'].mean()
+    avg_we = daily.loc[daily['is_weekend'], 'revenue'].mean() # Считаем среднюю выручку за выходной день
+    avg_wd = daily.loc[~daily['is_weekend'], 'revenue'].mean() # Считаем среднюю выручку за будний день
     if avg_wd and avg_wd > 0 and avg_we == avg_we:  # avg_we == avg_we: проверка на NaN
         recs.append({
             'icon': '📅', 'title': 'Закупки: выходные и будни',
@@ -158,7 +158,7 @@ def build_recommendations(df, abc):
     if wd_rev > 0:
         morning_share = wd.loc[wd['hour'].between(9, 11), 'revenue'].sum() / wd_rev * 100
         recs.append({
-            'icon': '🥖', 'title': 'Будние утра',
+            'icon': '☕', 'title': 'Будние утра',
             'text': f"В будни (пн-чт) на 9:00-11:00 приходится {morning_share:.0f}% выручки. "
                     f"Свежую выпечку и завтраки нужно закончить к 9:00."
         })
@@ -167,10 +167,15 @@ def build_recommendations(df, abc):
     baskets = d[d['category'] == 'Корзины']
     if not baskets.empty:
         b_weekend = baskets.loc[baskets['is_weekend'], 'quantity'].sum() / baskets['quantity'].sum() * 100
-        b_profit = baskets['profit'].sum() / d['profit'].sum() * 100
-        b_units = baskets['quantity'].sum() / d['quantity'].sum() * 100
+        b_profit = baskets['profit'].sum() / d['profit'].sum() * 100 # Доля прибыли от корзин
+        b_units = baskets['quantity'].sum() / d['quantity'].sum() * 100 # Доля порций-корзин
+        basket_svg = (
+            '<svg width="18" height="18" fill="currentColor" viewBox="0 0 16 16" class="mb-1">'
+            '<path d="M5.757 1.071a.5.5 0 0 1 .172.686L3.383 6h9.234L10.07 1.757a.5.5 0 1 1 .858-.514L13.783 6H15a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1v4.5a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 1 13.5V9a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h1.217L5.07 1.243a.5.5 0 0 1 .686-.172zM2 9v4.5A1.5 1.5 0 0 0 3.5 15h9a1.5 1.5 0 0 0 1.5-1.5V9H2zM1 7v1h14V7H1zm3 3a.5.5 0 0 1 .5.5v3a.5.5 0 0 1-1 0v-3A.5.5 0 0 1 4 10zm2 0a.5.5 0 0 1 .5.5v3a.5.5 0 0 1-1 0v-3A.5.5 0 0 1 6 10zm2 0a.5.5 0 0 1 .5.5v3a.5.5 0 0 1-1 0v-3A.5.5 0 0 1 8 10zm2 0a.5.5 0 0 1 .5.5v3a.5.5 0 0 1-1 0v-3a.5.5 0 0 1 .5-.5zm2 0a.5.5 0 0 1 .5.5v3a.5.5 0 0 1-1 0v-3a.5.5 0 0 1 .5-.5z"/>'
+            '</svg>')
         recs.append({
-            'icon': '🧺', 'title': 'Корзины для пикника',
+            'icon': basket_svg,
+            'title': 'Корзины для пикника',
             'text': f"{b_weekend:.0f}% корзин покупают в пт-вс. Собирайте наборы заранее, в четверг вечером и в "
                     f"пятницу утром. Корзины дают {b_profit:.0f}% прибыли при {b_units:.0f}% проданных порций."
         })
@@ -178,7 +183,7 @@ def build_recommendations(df, abc):
     # 5. Класс C
     c_items = abc[abc['abc_class'] == 'C']
     if not c_items.empty:
-        c_share = c_items['profit'].sum() / abc['profit'].sum() * 100
+        c_share = c_items['profit'].sum() / abc['profit'].sum() * 100 # Доля прибыли от класса С
         recs.append({
             'icon': '📉', 'title': 'Позиции класса C',
             'text': f"{', '.join(c_items['dish_name'])}: вместе всего {c_share:.0f}% прибыли. Не держите большой "
@@ -199,7 +204,7 @@ def build_recommendations(df, abc):
 def get_cart_offers(conn, cart_items):
     # Рекомендации для корзины на основе аналитики:
     # upsell: если в корзине есть напиток и нет блюд класса C, предлагаем самое дешёвое блюдо класса C;
-    # basket: если в корзине есть хлеб и травяной чай, предлагаем готовую корзину «Базовая» (без скидки)
+    # basket: если в корзине есть хлеб и травяной чай, предлагаем готовую корзину «Базовая»
     in_cart_ids = {item['dish']['id'] for item in cart_items}
     in_cart_names = {item['dish']['name'] for item in cart_items}
     offers = {'upsell': None, 'basket': None}
@@ -244,8 +249,8 @@ def parse_dish_form():
     category = (request.form.get('category') or '').strip()
     weight_volume = (request.form.get('weight_volume') or '').strip()
     try:
-        price = int(request.form.get('price'))
-        cost = int(request.form.get('cost'))
+        price = int(request.form.get('price') or 0)
+        cost = int(request.form.get('cost') or -1)
     except (TypeError, ValueError):
         return None
     if not (name and category and weight_volume) or price <= 0 or cost < 0:
@@ -280,7 +285,7 @@ def get_forest_weather():
             advice = "🌧 В лесу сейчас непогода. Закажите доставку горячих пирогов и чая прямо домой!"
 
         return {"temp": temp, "wind": wind, "advice": advice, "available": True}
-    except Exception:
+    except (requests.RequestException, KeyError, ValueError):
         return {
             "temp": "+16",
             "wind": "3.2",
@@ -426,28 +431,28 @@ def add_to_cart(dish_id):
         flash('Это блюдо больше недоступно.', 'warning')
         return redirect(request.referrer or url_for('index'))
 
-    cart = session.get('cart', {})
+    user_cart = session.get('cart', {})
     dish_key = str(dish_id)
-    cart[dish_key] = cart.get(dish_key, 0) + 1
-    session['cart'] = cart
+    user_cart[dish_key] = user_cart.get(dish_key, 0) + 1
+    session['cart'] = user_cart
     flash('Блюдо добавлено в корзину!', 'success')
     return redirect(request.referrer or url_for('index'))
 
 
 @app.route('/update_cart/<int:dish_id>/<action>', methods=['POST'])
 def update_cart(dish_id, action):
-    cart = session.get('cart', {})
+    user_cart = session.get('cart', {})
     dish_key = str(dish_id)
-    if dish_key in cart:
+    if dish_key in user_cart:
         if action == 'plus':
-            cart[dish_key] += 1
+            user_cart[dish_key] += 1
         elif action == 'minus':
-            cart[dish_key] -= 1
-            if cart[dish_key] <= 0:
-                del cart[dish_key]
+            user_cart[dish_key] -= 1
+            if user_cart[dish_key] <= 0:
+                del user_cart[dish_key]
         elif action == 'remove':
-            del cart[dish_key]
-    session['cart'] = cart
+            del user_cart[dish_key]
+    session['cart'] = user_cart
     return redirect(url_for('cart'))
 
 
@@ -476,7 +481,7 @@ def cart():
             conn.close()
             return redirect(url_for('index'))
 
-        delivery_type = request.form.get('delivery_type')
+        delivery_type = request.form.get('delivery_type') # Выбираем способ доставки
         delivery_address = request.form.get('delivery_address', '').strip()
         comment = request.form.get('comment', '').strip()
 
@@ -490,7 +495,7 @@ def cart():
         if delivery_type == 'Доставка курьером' and total_price < FREE_DELIVERY_FROM:
             delivery_fee = DELIVERY_FEE
 
-        # Списание бонусов: 1 балл = 1 руб. Ограничения проверяет сервер, а не браузер.
+        # Списание бонусов: 1 балл = 1 руб.
         user_row = conn.execute("SELECT bonus_points FROM users WHERE id = ?", (session['user_id'],)).fetchone()
         balance = user_row['bonus_points'] if user_row else 0
         try:
@@ -553,6 +558,7 @@ def cart():
 
 # --- АДМИН-ПАНЕЛЬ: УПРАВЛЕНИЕ МЕНЮ (CRUD) И СТАТИСТИКА ---
 @app.route('/admin')
+# Статика, которую видит админ
 def admin():
     if not session.get('is_admin'):
         flash('Доступ разрешен только администратору пекарни!', 'danger')
@@ -588,7 +594,7 @@ def admin():
     worst_dish_profit = int(product_profit.iloc[-1]['profit'])
 
     hourly_rev = df.groupby('hour')['revenue'].sum()
-    peak_hour = int(hourly_rev.idxmax())
+    peak_hour = int(hourly_rev.sort_values(ascending=False).index[0])
 
     # 2. ABC-классификация блюд (общая функция build_abc, её же использует корзина для рекомендаций)
     product_profit = build_abc(df.groupby(['dish_id', 'dish_name'])['profit'].sum().reset_index())
@@ -698,6 +704,7 @@ def admin():
 
 
 @app.route('/admin/add_dish', methods=['POST'])
+# Добавление нового блюда
 def admin_add_dish():
     if not session.get('is_admin'):
         return redirect(url_for('index'))
@@ -720,6 +727,7 @@ def admin_add_dish():
 
 
 @app.route('/admin/edit_dish/<int:dish_id>', methods=['POST'])
+# Обновление уже существующего блюда
 def admin_edit_dish(dish_id):
     if not session.get('is_admin'):
         return redirect(url_for('index'))
@@ -756,6 +764,7 @@ def admin_delete_dish(dish_id):
 
 
 @app.route('/admin/order_status/<int:order_id>', methods=['POST'])
+# Вручную меняем статус заказа
 def admin_order_status(order_id):
     if not session.get('is_admin'):
         return redirect(url_for('index'))
