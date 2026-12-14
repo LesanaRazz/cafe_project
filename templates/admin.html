@@ -61,7 +61,7 @@
         {% for rec in recommendations %}
         <div class="col-md-6">
             <div class="p-3 rounded-3 h-100" style="background-color: #fcfaf7; border: 1px solid #e6dfd5;">
-                <h6 class="fw-bold mb-1">{{ rec.icon }} {{ rec.title }}</h6>
+                <h6 class="fw-bold mb-1">{{ rec.icon | safe}} {{ rec.title }}</h6>
                 <small class="d-block" style="color: #2c3e2d;">{{ rec.text }}</small>
             </div>
         </div>
@@ -99,19 +99,19 @@
     <h5 class="fw-bold mb-3">➕ Добавить новое блюдо в меню</h5>
     <form action="{{ url_for('admin_add_dish') }}" method="POST" class="row g-2">
         <div class="col-md-3">
-            <input type="text" name="name" class="form-control" placeholder="Название блюда" required>
+            <input type="text" name="name" aria-label="Название блюда" class="form-control" placeholder="Название блюда" required>
         </div>
         <div class="col-md-2">
-            <input type="text" name="category" class="form-control" placeholder="Категория (Выпечка...)" required>
+            <input type="text" name="category" aria-label="Категория" class="form-control" placeholder="Категория (Выпечка...)" required>
         </div>
         <div class="col-md-2">
-            <input type="text" name="weight_volume" class="form-control" placeholder="Вес/Объем (150г)" required>
+            <input type="text" name="weight_volume" aria-label="Вес или объем" class="form-control" placeholder="Вес/Объем (150г)" required>
         </div>
         <div class="col-md-2">
-            <input type="number" name="price" class="form-control" placeholder="Цена ₽" required>
+            <input type="number" name="price" aria-label="Цена" class="form-control" placeholder="Цена ₽" required>
         </div>
         <div class="col-md-2">
-            <input type="number" name="cost" class="form-control" placeholder="Себестоимость ₽" required>
+            <input type="number" name="cost" aria-label="Себестоимость" class="form-control" placeholder="Себестоимость ₽" required>
         </div>
         <div class="col-md-1">
             <button type="submit" class="btn btn-forest w-100">ОК</button>
@@ -137,18 +137,23 @@
             <tbody>
             {% for dish in dishes %}
             <tr>
-                <form action="{{ url_for('admin_edit_dish', dish_id=dish.id) }}" method="POST">
-                    <td><input type="text" name="name" value="{{ dish.name }}" class="form-control form-control-sm">
-                    </td>
-                    <td><input type="text" name="category" value="{{ dish.category }}"
-                               class="form-control form-control-sm" style="width: 110px;"></td>
-                    <td><input type="text" name="weight_volume" value="{{ dish.weight_volume }}"
-                               class="form-control form-control-sm" style="width: 85px;"></td>
-                    <td><input type="number" name="price" value="{{ dish.price }}" class="form-control form-control-sm"
-                               style="width: 85px;"></td>
-                    <td><input type="number" name="cost" value="{{ dish.cost }}" class="form-control form-control-sm"
-                               style="width: 85px;"></td>
-                    <td class="d-flex gap-1">
+                <td>
+                    <input type="text" form="edit-form-{{ dish.id }}" name="name" aria-label="Название блюда" value="{{ dish.name }}" class="form-control form-control-sm">
+                </td>
+                <td>
+                    <input type="text" form="edit-form-{{ dish.id }}" name="category" aria-label="Категория" value="{{ dish.category }}" class="form-control form-control-sm" style="width: 110px;">
+                </td>
+                <td>
+                    <input type="text" form="edit-form-{{ dish.id }}" name="weight_volume" aria-label="Вес или объем" value="{{ dish.weight_volume }}" class="form-control form-control-sm" style="width: 85px;">
+                </td>
+                <td>
+                    <input type="number" form="edit-form-{{ dish.id }}" name="price" aria-label="Цена" value="{{ dish.price }}" class="form-control form-control-sm" style="width: 85px;">
+                </td>
+                <td>
+                    <input type="number" form="edit-form-{{ dish.id }}" name="cost" aria-label="Себестоимость" value="{{ dish.cost }}" class="form-control form-control-sm" style="width: 85px;">
+                </td>
+                <td class="d-flex gap-1">
+                    <form id="edit-form-{{ dish.id }}" action="{{ url_for('admin_edit_dish', dish_id=dish.id) }}" method="POST">
                         <button type="submit" class="btn btn-sm btn-outline-success">Сохранить</button>
                 </form>
                 <form action="{{ url_for('admin_delete_dish', dish_id=dish.id) }}" method="POST">
@@ -188,14 +193,13 @@
                 <td>
                     <form action="{{ url_for('admin_order_status', order_id=o.id) }}" method="POST"
                           class="d-flex gap-1">
-                        <select name="status" class="form-select form-select-sm">
-                            <option value="Готовится" {{
-                            'selected' if o.status == 'Готовится' else '' }}>Готовится</option>
-                            <option value="Передан курьеру" {{
-                            'selected' if o.status == 'Передан курьеру' else '' }}>Передан курьеру</option>
-                            <option value="Выполнен" {{
-                            'selected' if o.status == 'Выполнен' else '' }}>Выполнен</option>
+                        <select name="status" aria-label="Статус заказа" data-current="{{ o.status }}"
+                                class="form-select form-select-sm order-status-select">
+                            <option value="Готовится">Готовится</option>
+                            <option value="Передан курьеру">Передан курьеру</option>
+                            <option value="Выполнен">Выполнен</option>
                         </select>
+
                         <button type="submit" class="btn btn-sm btn-forest">✓</button>
                     </form>
                 </td>
@@ -208,4 +212,13 @@
     <p class="text-muted mb-0">Пока новых заказов с сайта нет.</p>
     {% endif %}
 </div>
+
+<script>
+    document.querySelectorAll('.order-status-select').forEach(select => {
+        if (select.dataset.current) {
+            select.value = select.dataset.current;
+        }
+    });
+</script>
+
 {% endblock %}

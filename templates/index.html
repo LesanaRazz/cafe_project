@@ -17,7 +17,7 @@
                     <span class="badge fs-6"
                           style="background-color: #2c3e2d; color: #efe6d8;">{{ weather.temp }} °C</span>
                 </div>
-                <small class="d-block mb-2" style="color: #4a6b4c;">Ветер: {{ weather.wind }} км/ч</small>
+                <small class="d-block mb-2" style="color: #4a6b4c;">Ветер: {{ weather.wind }} м/с</small>
                 <p class="mb-0 small fw-medium">{{ weather.advice }}</p>
             </div>
         </div>
@@ -71,15 +71,20 @@
 <!-- Сортировка по цене -->
 <form method="GET" action="{{ url_for('index') }}" class="d-flex justify-content-end mb-4">
     <input type="hidden" name="category" value="{{ current_category }}">
-    <select name="sort" class="form-select form-select-sm" style="width: auto; min-width: 220px;"
+    <select name="sort" data-current="{{ sort_by }}" aria-label="Сортировка" class="form-select form-select-sm" style="width: auto; min-width: 220px;"
             onchange="this.form.submit()">
-        <option value="default" {{
-        'selected' if sort_by == 'default' else '' }}>Сортировка: по умолчанию</option>
-        <option value="price_asc" {{
-        'selected' if sort_by == 'price_asc' else '' }}>Сначала дешевле (по цене ↑)</option>
-        <option value="price_desc" {{
-        'selected' if sort_by == 'price_desc' else '' }}>Сначала дороже (по цене ↓)</option>
+        <option value="default">Сортировка: по умолчанию</option>
+        <option value="price_asc">Сначала дешевле</option>
+        <option value="price_desc">Сначала дороже (по цене ↓)</option>
     </select>
+
+    <script>
+        const sortSelect = document.getElementById('sortSelect');
+        if (sortSelect.dataset.current) {
+            sortSelect.value = sortSelect.dataset.current;
+        }
+</script>
+
 </form>
 
 

@@ -63,7 +63,7 @@
             <h5 class="fw-bold mb-3">Оформление заказа</h5>
             <form method="POST">
                 <div class="mb-3">
-                    <label class="form-label fw-medium">Способ получения</label>
+                    <label for="deliverySelect" class="form-label fw-medium">Способ получения</label>
                     <select name="delivery_type" class="form-select" id="deliverySelect" onchange="toggleAddress()">
                         <option value="Самовывоз из пекарни">Самовывоз из Лесной пекарни (Бесплатно)</option>
                         <option value="Доставка курьером">Доставка курьером (Бесплатно от {{ free_delivery_from }} ₽, иначе {{ delivery_fee }} ₽)</option>
@@ -71,20 +71,20 @@
                 </div>
 
                 <div class="mb-3 d-none" id="addressBlock">
-                    <label class="form-label fw-medium">Адрес доставки</label>
-                    <input type="text" name="delivery_address" class="form-control"
+                    <label for="delivery_address" class="form-label fw-medium">Адрес доставки</label>
+                    <input type="text" id="delivery_address" name="delivery_address" class="form-control"
                            placeholder="Улица, дом, квартира или ориентир в парке">
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label fw-medium">Пожелания к заказу</label>
-                    <textarea name="comment" class="form-control" rows="2"
+                    <label for="comment" class="form-label fw-medium">Пожелания к заказу</label>
+                    <textarea id="comment" name="comment" class="form-control" rows="2"
                               placeholder="Например: положить больше приборов или упаковать для пикника"></textarea>
                 </div>
 
                 {% if bonus_balance is not none %}
                 <div class="mb-3">
-                    <label class="form-label fw-medium">Списать бонусы</label>
+                    <label for="bonusInput" class="form-label fw-medium">Списать бонусы</label>
                     <div class="input-group">
                         <input type="number" name="bonus_to_spend" id="bonusInput" class="form-control"
                                min="0" max="{{ bonus_max }}" value="0" oninput="updateTotals()">
@@ -123,14 +123,22 @@
     </div>
 </div>
 
+<div id="cart-data"
+     data-total="{{ total_price }}"
+     data-delivery="{{ delivery_fee }}"
+     data-free-from="{{ free_delivery_from }}"
+     data-bonus-max="{{ bonus_max }}">
+</div>
+
 <script>
     // Значения приходят с сервера (константы DELIVERY_FEE и FREE_DELIVERY_FROM в app.py).
     // Окончательную стоимость доставки всё равно считает сервер при оформлении заказа.
-    const dishesTotal = {{ total_price }};
-    const deliveryFee = {{ delivery_fee }};
-    const freeDeliveryFrom = {{ free_delivery_from }};
+    const cartData = document.getElementById('cart-data').dataset;
+    const dishesTotal = Number(cartData.total);
+    const deliveryFee = Number(cartData.delivery);
+    const freeDeliveryFrom = Number(cartData.freeFrom);
+    const bonusMax = Number(cartData.bonusMax);
 
-    const bonusMax = {{ bonus_max }};
 
     function getBonus() {
         const input = document.getElementById('bonusInput');
@@ -139,7 +147,7 @@
         if (isNaN(value) || value < 0) value = 0;
         if (value > bonusMax) {
             value = bonusMax;
-            input.value = value;
+            input.value = String(value);
         }
         return value;
     }

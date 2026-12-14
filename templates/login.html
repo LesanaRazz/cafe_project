@@ -25,12 +25,12 @@
                     <form method="POST">
                         <input type="hidden" name="action" value="login">
                         <div class="mb-3">
-                            <label class="form-label">Логин</label>
-                            <input type="text" name="username" class="form-control" required>
+                            <label for="username" class="form-label">Логин</label>
+                            <input type="text" id="username" name="username" class="form-control" required>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label">Пароль</label>
-                            <input type="password" name="password" class="form-control" required>
+                            <label for="password" class="form-label">Пароль</label>
+                            <input type="password" id="password" name="password" class="form-control" required>
                         </div>
                         <button type="submit" class="btn btn-forest w-100 py-2 fw-bold">Войти</button>
                     </form>
@@ -42,16 +42,16 @@
                     <form method="POST">
                         <input type="hidden" name="action" value="register">
                         <div class="mb-3">
-                            <label class="form-label">Придумайте логин</label>
-                            <input type="text" name="username" class="form-control" required>
+                            <label for="register_username" class="form-label">Придумайте логин</label>
+                            <input type="text" id="register_username" name="username" class="form-control" required>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label">Телефон для связи</label>
-                            <input type="text" name="phone" class="form-control" placeholder="+7 (999) 123-45-67" required>
+                            <label for="phone" class="form-label">Телефон для связи</label>
+                            <input type="text" id="phone" name="phone" class="form-control" placeholder="+7 (999) 123-45-67" required>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label">Пароль</label>
-                            <input type="password" name="password" class="form-control" required>
+                            <label for="register_password" class="form-label">Пароль</label>
+                            <input type="password" id="register_password" name="password" class="form-control" required>
                         </div>
                         <button type="submit" class="btn btn-wood w-100 py-2 fw-bold">Зарегистрироваться (+100 бонусов)</button>
                     </form>
