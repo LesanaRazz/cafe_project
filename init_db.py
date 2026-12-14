@@ -2,7 +2,7 @@ import sqlite3
 from werkzeug.security import generate_password_hash
 
 def ensure_bonus_column(conn):
-    # Для баз, созданных до появления списания бонусов: добавляет колонку site_orders.bonus_spent
+    # Добавляем в таблицу заказов колонку с потраченными бонусами, если её ещё нет
     columns = [row[1] for row in conn.execute("PRAGMA table_info(site_orders)").fetchall()]
     if columns and 'bonus_spent' not in columns:
         conn.execute("ALTER TABLE site_orders ADD COLUMN bonus_spent INTEGER DEFAULT 0")
@@ -55,7 +55,7 @@ def create_tables():
         )
     ''')
 
-    ensure_bonus_column(conn)  # на случай, если таблица site_orders уже была создана без этой колонки
+    ensure_bonus_column(conn)  # если таблица заказов уже была, добавляем в неё колонку
 
     # 4. Промежуточная таблица (связь "многие ко многим")
     cursor.execute('''
